@@ -1,140 +1,69 @@
 # 1. Import Libraries 
  
-import numpy as np 
-import matplotlib.pyplot as plt 
- 
+import streamlit as st 
 import tensorflow as tf 
-from tensorflow.keras import layers, models 
-from tensorflow.keras.preprocessing.image import ImageDataGenerator 
+import numpy as np 
+from PIL import Image, ImageOps 
  
-# 2. Load MNIST Dataset 
  
-(x_train, y_train), (x_test, y_test) = tf.keras.datasets.mnist.load_data() 
+# 2. Load Trained CNN Model 
  
-# 3. Reshape Images 
+model = tf.keras.models.load_model("mnist_cnn.keras") 
  
-x_train = x_train.reshape(-1, 28, 28, 1) 
-x_test = x_test.reshape(-1, 28, 28, 1) 
  
-# 4. Normalize Images 
+# 3. Create Web Application 
  
-x_train = x_train / 255.0 
-x_test = x_test / 255.0 
+st.title("MNIST Digit Classifier") 
  
-# 5. Data Augmentation 
+st.write("Upload a handwritten digit image") 
  
-datagen = ImageDataGenerator( 
-    rotation_range=15, 
-    width_shift_range=0.1, 
-    height_shift_range=0.1, 
-    zoom_range=0.1 
  
+# 4. Upload Image 
+ 
+uploaded_file = st.file_uploader( 
+    "Upload Image", 
+    type=["png", "jpg", "jpeg"] 
 ) 
  
-train_generator = datagen.flow( 
-    x_train, 
-    y_train, 
-    batch_size=64 
-) 
  
-# 6. Create CNN Model 
+# 5. Process Uploaded Image 
  
-model = models.Sequential([ 
- 
-    layers.Input(shape=(28, 28, 1)), 
- 
-    layers.Conv2D( 
-        32, (3, 3), 
-        activation="relu" 
-    ), 
- 
-    layers.MaxPooling2D((2, 2)), 
- 
-    layers.Conv2D( 
-        64, (3, 3), 
-        activation="relu" 
-    ), 
- 
-    layers.MaxPooling2D((2, 2)), 
-    layers.Flatten(), 
-    layers.Dense(64, activation="relu"), 
-    layers.Dense(10, activation="softmax") 
- 
-]) 
- 
-# 7. Compile Model 
- 
-model.compile( 
-    optimizer="adam", 
-    loss="sparse_categorical_crossentropy", 
-    metrics=["accuracy"] 
-) 
- 
-# 8. Train Model 
- 
-history = model.fit( 
-    train_generator, 
-    epochs=5, 
-    validation_data=(x_test, y_test) 
-) 
- 
-# 9. Evaluate Model 
- 
-test_loss, test_accuracy = model.evaluate( 
-    x_test, 
-    y_test 
-) 
- 
-print("Test Loss:", test_loss) 
-print("Test Accuracy:", test_accuracy) 
- 
-# 10. Select an Image 
- 
-index = 5 
-image = x_test[index] 
-actual_label = y_test[index] 
- 
-print("Actual Label:", actual_label) 
- 
-# 11. Display Original Image 
- 
-plt.imshow(image.reshape(28, 28), cmap="gray") 
-plt.title("Actual Image") 
-plt.axis("off") 
- 
-plt.show() 
- 
-# 12. Prepare Input Image 
- 
-input_image = np.expand_dims(image, axis=0) 
- 
-# 13. Predict Image 
- 
-prediction = model.predict(input_image) 
- 
-# 14. Get Predicted Label 
- 
-predicted_label = np.argmax(prediction) 
- 
-print("Predicted Label:", predicted_label) 
- 
-# 15. Display Prediction 
- 
-plt.imshow(image.reshape(28, 28), cmap="gray") 
-plt.title(f"Predicted Label: {predicted_label}") 
-plt.axis("off") 
- 
-plt.show() 
- 
-# 10. Save Trained CNN Model 
- 
-model.save("mnist_cnn.keras") 
- 
-print("CNN Model Saved Successfully!") 
-from google.colab import files 
-files.download("mnist_cnn.keras") 
+if uploaded_file is not None: 
  
  
-model.save("mnist_cnn.keras") 
+    image = Image.open(uploaded_file).convert("L") 
+ 
+    st.image(image, caption="Uploaded Image") 
+ 
+    # Resize Image 
+    image = image.resize((28, 28)) 
+ 
+    # Convert Image to Array 
+    image_array = np.array(image) 
+ 
+    # Invert white paper with dark handwriting 
+    image_array = 255 - image_array 
+ 
+    # Normalize Image 
+    image_array = image_array / 255.0 
+ 
+    # Reshape Image 
+    image_array = image_array.reshape(1, 28, 28, 1) 
+ 
+ 
+    # 6. Predict Image 
+ 
+    prediction = model.predict(image_array) 
+ 
+    predicted_digit = np.argmax(prediction) 
+ 
+    confidence = np.max(prediction) * 100 
+ 
+ 
+    # 7. Display Result 
+ 
+    st.success(f"Predicted Digit: {predicted_digit}") 
+ 
+    st.write(f"Confidence: {confidence:.2f}%") 
  
  
